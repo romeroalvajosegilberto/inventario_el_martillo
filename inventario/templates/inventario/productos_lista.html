@@ -1,0 +1,92 @@
+{% extends 'inventario/base.html' %}
+
+{% block title %}Catálogo de Productos - El Martillo{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="h3 fw-bold text-dark mb-0">Catálogo de Productos</h2>
+    {% if user.is_authenticated %}
+        <a href="{% url 'web_crear_producto' %}" class="btn btn-success">+ Registrar Producto</a>
+    {% endif %}
+</div>
+
+<!-- FORMULARIO DE BÚSQUEDA DINÁMICA CON Q OBJECTS -->
+<form method="get" class="row g-2 mb-4 bg-white p-3 rounded shadow-sm">
+    <div class="col-md-8">
+        <input type="text" name="q" class="form-control" placeholder="Buscar por nombre, código de barras o categoría..." value="{{ query }}">
+    </div>
+    <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-primary">Buscar</button>
+    </div>
+    <div class="col-md-2 d-grid">
+        <a href="{% url 'web_lista_productos' %}" class="btn btn-outline-secondary">Limpiar</a>
+    </div>
+</form>
+
+<!-- CUADRÍCULA DE PRODUCTOS EN TARJETAS -->
+<div class="row">
+    {% for producto in productos %}
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 shadow-sm border-0">
+            
+            {% if producto.imagen %}
+                <img src="{{ producto.imagen.url }}" class="card-img-top" alt="{{ producto.nombre }}" style="height: 200px; object-fit: cover;">
+            {% else %}
+                <img src="https://via.placeholder.com/300x200?text=Sin+Imagen" class="card-img-top" alt="Sin imagen">
+            {% endif %}
+
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="badge bg-secondary">{{ producto.categoria.nombre }}</span>
+                    <span class="badge {% if producto.stock > 0 %}bg-success{% else %}bg-danger{% endif %}">
+                        Stock: {{ producto.stock }}
+                    </span>
+                </div>
+                <h5 class="card-title fw-bold text-primary">{{ producto.nombre }}</h5>
+                <h6 class="card-subtitle text-muted mb-3">Cód: {{ producto.codigo_barras }}</h6>
+                <p class="fs-4 fw-bold text-dark mt-auto mb-3">${{ producto.precio }}</p>
+                
+                <div class="d-flex justify-content-between border-top pt-3">
+                    <a href="{% url 'web_detalle_producto' producto.pk %}" class="btn btn-outline-primary btn-sm">Ver Detalle</a>
+                    {% if user.is_authenticated %}
+                        <div>
+                            <a href="{% url 'web_editar_producto' producto.pk %}" class="btn btn-warning btn-sm">Editar</a>
+                            <a href="{% url 'web_eliminar_producto' producto.pk %}" class="btn btn-danger btn-sm">Eliminar</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-warning text-center py-4">
+            No se encontraron productos que coincidan con la búsqueda <strong>"{{ query }}"</strong>.
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- PAGINACIÓN QUE CONSERVA EL PARÁMETRO GET DE BÚSQUEDA -->
+{% if is_paginated %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ query }}">Anterior</a>
+            </li>
+        {% endif %}
+
+        <li class="page-item active">
+            <span class="page-link">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+        </li>
+
+        {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ query }}">Siguiente</a>
+            </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}
